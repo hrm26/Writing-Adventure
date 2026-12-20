@@ -5,11 +5,11 @@ const opt=(l,v)=>l.map(o=>{const[k,n]=Array.isArray(o)?o:[o,o];return`<option va
 const STRUCTS={three:['Beginning / Setup','Middle / Confrontation','End / Resolution'],seven:['Hook','Plot Turn 1','Pinch Point 1','Midpoint','Pinch Point 2','Plot Turn 2','Resolution'],
 freytag:['Exposition','Rising Action','Climax','Falling Action','Dénouement'],fichtean:['Inciting Incident','Crisis 1','Crisis 2','Crisis 3','Climax','Falling Action'],custom:[]};
 const SN=[['three','Three-point structure'],['seven','Seven-point structure'],['freytag',"Freytag's pyramid"],['fichtean','Fichtean curve'],['custom','Custom (blank)']];
-const BG={library:{n:'Library shelf',img:'img/library.jpg',bar:'#3a2a1e',acc:'#c4672a',pal:['#d9822b','#7fa05a','#4a6b8a','#a8452f','#c9a46a','#2f5a3a','#8a5a3a']},
-ballroom:{n:'Ballroom',img:'img/ballroom.jpg',bar:'#1f3b2b',acc:'#b8913a',pal:['#3f7a4a','#c9a24a','#a8452f','#8fae6a','#6b4a1e','#d8c38a','#1f4a35']},
-forest:{n:'Enchanted forest',img:'img/forest.jpg',bar:'#3e2a1c',acc:'#b5652f',pal:['#b5652f','#d9a35a','#6b7a5a','#8a3b23','#c9b79c','#3e4a3d','#e0b872']},
-sky:{n:'Celestial map',img:'img/sky.jpg',bar:'#141f3a',acc:'#b8963e',pal:['#d9c17a','#4a5f8a','#a9b8d0','#b8963e','#1c2a4a','#e8dcb5','#6f86b0']},
-watercolour:{n:'Watercolour courtyard',img:'img/watercolour.jpg',bar:'#4a3a2a',acc:'#2e7a8a',pal:['#6aa84f','#2e7a8a','#d64933','#c9a46a','#7a5a3a','#a8c98a','#e8a33d']}};
+const BG={library:{n:'Library shelf',img:'library.jpg',bar:'#3a2a1e',acc:'#c4672a',pal:['#d9822b','#7fa05a','#4a6b8a','#a8452f','#c9a46a','#2f5a3a','#8a5a3a']},
+ballroom:{n:'Ballroom',img:'ballroom.jpg',bar:'#1f3b2b',acc:'#b8913a',pal:['#3f7a4a','#c9a24a','#a8452f','#8fae6a','#6b4a1e','#d8c38a','#1f4a35']},
+forest:{n:'Enchanted forest',img:'forest.jpg',bar:'#3e2a1c',acc:'#b5652f',pal:['#b5652f','#d9a35a','#6b7a5a','#8a3b23','#c9b79c','#3e4a3d','#e0b872']},
+sky:{n:'Celestial map',img:'sky.jpg',bar:'#141f3a',acc:'#b8963e',pal:['#d9c17a','#4a5f8a','#a9b8d0','#b8963e','#1c2a4a','#e8dcb5','#6f86b0']},
+watercolour:{n:'Watercolour courtyard',img:'watercolour.jpg',bar:'#4a3a2a',acc:'#2e7a8a',pal:['#6aa84f','#2e7a8a','#d64933','#c9a46a','#7a5a3a','#a8c98a','#e8a33d']}};
 const BOOKC=['#5b7f9c','#c46f35','#d9b98a','#7d2f28','#8a5233','#3d5a3a','#4a6f8c'];
 const FMT=[['bullets','Bullet points'],['timeline','Timeline'],['stickies','Sticky notes']];
 const THEMES=[['stars','Starry sky'],['cup','Goblet'],['climb','Rock climber'],['knit','Knitted scarf'],['cake','Cake'],['plant','Growing plant']];
@@ -79,12 +79,12 @@ else s=plantOld(p,f,150,370,1);
 return`<svg viewBox="0 0 300 400" preserveAspectRatio="${t=='stars'?'xMidYMid slice':'xMidYMid meet'}">${s}</svg>`}
 
 const MB='';
-const STG=[['img/seed.png',443,660,130,420,180,120,70],['img/seed.png',443,660,130,280,180,110,80],['img/seed.png',443,660,120,70,210,170,110],
-['img/plant.png',736,736,0,440,60,150,40],['img/plant.png',736,736,75,380,110,210,80],['img/plant.png',736,736,200,300,130,290,110],['img/plant.png',736,736,340,220,160,370,150],['img/plant.png',736,736,490,90,246,500,240]];
+const STG=[['seed.png',443,660,130,420,180,120,70],['seed.png',443,660,130,280,180,110,80],['seed.png',443,660,120,70,210,170,110],
+['plant.png',736,736,0,440,60,150,40],['plant.png',736,736,75,380,110,210,80],['plant.png',736,736,200,300,130,290,110],['plant.png',736,736,340,220,160,370,150],['plant.png',736,736,490,90,246,500,240]];
 const FLF={rose:'hue-rotate(-25deg) saturate(1.8)',tulip:'saturate(1.7)',sunflower:'hue-rotate(18deg) saturate(2.4)',daisy:'grayscale(.7) brightness(1.1)',lavender:'hue-rotate(235deg) saturate(1.5)',bluebell:'hue-rotate(195deg) saturate(1.6)',poppy:'hue-rotate(-35deg) saturate(2.8)'};
 function stage(i,f){if(i==7)return`<svg x="0" y="160" width="240" height="340" viewBox="0 0 240 340">${FIMG(f)}</svg>`;const[src,W,H,x,y,cw,ch,dw]=STG[i],dh=dw*ch/cw,img=`<image href="${src}" width="${W}" height="${H}"/>`;
 return`<svg x="${(240-dw)/2}" y="${500-dh}" width="${dw}" height="${dh}" viewBox="${x} ${y} ${cw} ${ch}" ${MB}>${img}${i==7?`<clipPath id="fc${f}"><circle cx="555" cy="410" r="62"/><circle cx="675" cy="305" r="58"/><circle cx="595" cy="200" r="80"/></clipPath><g clip-path="url(#fc${f})" style="filter:${FLF[f]}">${img}</g>`:''}</svg>`}
-const FLOWERS=[['rose','Rose'],['daisy','Daisy'],['tulip','Tulip'],['sunflower','Sunflower'],['hydrangea','Hydrangea'],['lily','Lily'],['carnation','Carnation'],['lavender','Lavender'],['pansy','Pansy'],['geranium','Geranium'],['calla','Calla lily'],['cyclamen','Cyclamen'],['larkspur','Larkspur']],FLI={rose:'img/fl/rose.png',daisy:'img/fl/daisy.png',tulip:'img/fl/tulip.png',sunflower:'img/fl/sunflower.png',hydrangea:'img/fl/hydrangea.png',lily:'img/fl/lily.png',carnation:'img/fl/carnation.png',lavender:'img/fl/lavender.png',pansy:'img/fl/pansy.png',geranium:'img/fl/geranium.png',calla:'img/fl/calla.png',cyclamen:'img/fl/cyclamen.png',larkspur:'img/fl/larkspur.png'};
+const FLOWERS=[['rose','Rose'],['daisy','Daisy'],['tulip','Tulip'],['sunflower','Sunflower'],['hydrangea','Hydrangea'],['lily','Lily'],['carnation','Carnation'],['lavender','Lavender'],['pansy','Pansy'],['geranium','Geranium'],['calla','Calla lily'],['cyclamen','Cyclamen'],['larkspur','Larkspur']],FLI={rose:'rose.png',daisy:'daisy.png',tulip:'tulip.png',sunflower:'sunflower.png',hydrangea:'hydrangea.png',lily:'lily.png',carnation:'carnation.png',lavender:'lavender.png',pansy:'pansy.png',geranium:'geranium.png',calla:'calla.png',cyclamen:'cyclamen.png',larkspur:'larkspur.png'};
 const flk=f=>FLI[f]?f:({bluebell:'larkspur',poppy:'geranium'}[f]||'rose'),FIMG=f=>`<image href="${FLI[flk(f)]}" width="240" height="340"/>`;
 S.books.forEach(b=>b.flower=flk(b.flower));S.garden.forEach(g=>g.f=flk(g.f));
 const bloom=f=>`<svg viewBox="0 0 240 340">${FIMG(f)}</svg>`;
@@ -97,9 +97,9 @@ for(let r=60;r<=420;r+=45)s+=`<circle cx="60" cy="200" r="${r}"/>`;for(let k=0;k
 const n=Math.round(p*120),pts=[];for(let i=0;i<n;i++){const x=R(i)*600-150,y=R(i+99)*400,k=R(i+7);pts.push([x,y]);s+=k>.85?star(x,y,6+k*5,1):k>.55?star(x,y,3+k*2):`<circle cx="${x}" cy="${y}" r="${.6+k}" fill="#efe2b8"/>`}
 for(let i=1;i<n;i++)if(i%6&&Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1])<160)s+=`<line x1="${pts[i-1][0]}" y1="${pts[i-1][1]}" x2="${pts[i][0]}" y2="${pts[i][1]}" stroke="#e6cf8a" stroke-width=".5" opacity=".7"/>`;
 if(p>=1){for(let k=0;k<16;k++){const a=k*Math.PI/8,L=k%2?52:78;s+=`<path d="M${60+Math.cos(a-.12)*36} ${200+Math.sin(a-.12)*36}L${60+Math.cos(a)*L} ${200+Math.sin(a)*L}L${60+Math.cos(a+.12)*36} ${200+Math.sin(a+.12)*36}Z" fill="#e6cf8a"/>`}s+='<circle cx="60" cy="200" r="38" fill="#f3e6c4" stroke="#c9ad62"/>'}}
-else if(t=='cup'){const u=uid();return`<svg viewBox="0 0 534 1228" preserveAspectRatio="xMidYMid meet"><image href="img/goblet.png" width="534" height="1228" ${MB}/><clipPath id="gb${u}"><path d="M63 38 L106 150 L126 250 L134 287 L430 287 L436 250 L455 150 L466 38Z"/></clipPath><rect x="0" y="${287-249*p}" width="534" height="400" fill="#6b1f2e" opacity=".82" clip-path="url(#gb${u})"/><path d="M40 ${287-249*p} H500" stroke="#9a3448" stroke-width="3" clip-path="url(#gb${u})"/></svg>`}
+else if(t=='cup'){const u=uid();return`<svg viewBox="0 0 534 1228" preserveAspectRatio="xMidYMid meet"><image href="goblet.png" width="534" height="1228" ${MB}/><clipPath id="gb${u}"><path d="M63 38 L106 150 L126 250 L134 287 L430 287 L436 250 L455 150 L466 38Z"/></clipPath><rect x="0" y="${287-249*p}" width="534" height="400" fill="#6b1f2e" opacity=".82" clip-path="url(#gb${u})"/><path d="M40 ${287-249*p} H500" stroke="#9a3448" stroke-width="3" clip-path="url(#gb${u})"/></svg>`}
 else if(t=='cake'){const u=uid(),BC={bowl:[129,597,166,134],flour:[200,258,175,177],cin:[398,330,87,125],sugar:[65,725,140,155],whisk:[63,562,53,162],roll:[50,25,205,150],slice:[372,465,176,130],pie:[425,180,200,125]};
-const BK=(c,x,y,w,rot=0,ex='')=>{const[cx,cy,cw,ch]=BC[c],h=w*ch/cw;return`<g transform="rotate(${rot} ${x+w/2} ${y+h/2})"><svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="${cx} ${cy} ${cw} ${ch}" ${ex}><image href="img/bake.png" width="736" height="920"/></svg></g>`};
+const BK=(c,x,y,w,rot=0,ex='')=>{const[cx,cy,cw,ch]=BC[c],h=w*ch/cw;return`<g transform="rotate(${rot} ${x+w/2} ${y+h/2})"><svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="${cx} ${cy} ${cw} ${ch}" ${ex}><image href="bake.png" width="736" height="920"/></svg></g>`};
 const pour=(c,w,col,dash,svg)=>{const[,,cw,ch]=BC[c]||[0,0,1,1.2],h=w*ch/cw,x=200-w/2,y=95-h/2,a=-125*Math.PI/180,mx=200+h/2*Math.sin(a)*.9,my=95-h/2*Math.cos(a)*.9;
 return`<path d="M${mx} ${my} Q${mx-8} ${my+70} 150 278" fill="none" stroke="${col}" stroke-width="${dash?3:7}" stroke-linecap="round" ${dash?'stroke-dasharray="2 6"':''} opacity=".9"/>`+(svg||BK(c,x,y,w,-125))};
 const K='stroke="#4a3b2e" stroke-width="2" stroke-linejoin="round"',st=Math.floor(p*10);let o='';
@@ -142,10 +142,10 @@ const pot=f=>`<svg class="pot" viewBox="0 0 110 200">${plantOld(1,f,55,150,.42)}
 const inkT=c=>{const n=parseInt(c.slice(1),16);return((n>>16)*.3+(n>>8&255)*.59+(n&255)*.11)>150?'#2a1d14':'#f6ecd6'};
 function homeV(){const[f,...r]=[...S.books].sort((a,b)=>b.updated-a.updated);
 return`<header class="top"><h1>My Library</h1><button data-act="newbook">+ New book</button></header>
-<div class="lib"><img src="img/shelf.jpg" alt=""><div class="srow">
+<div class="lib"><img src="shelf.jpg" alt=""><div class="srow">
 ${f?`<div class="lcover" data-act="open" data-id="${f.id}" style="--c:${f.color};color:${inkT(f.color)}"><b>${esc(f.title)}</b><small>${total(f).toLocaleString()} words</small><button class="del" data-act="delbook" data-id="${f.id}">✕</button></div>`:''}
 ${r.map(x=>{const h=R(x.id.charCodeAt(0)*7+x.id.charCodeAt(1));return`<div class="spine" data-act="open" data-id="${x.id}" title="${esc(x.title)}" style="--c:${x.color};color:${inkT(x.color)};height:${74+h*18}%;width:${3.4+h*1.4}cqw"><span>${esc(x.title)}</span></div>`}).join('')}
-${S.garden.map(g=>`<div class="gpot" title="${esc(g.book)}, ${g.date}">${bloom(g.f)}<img src="img/pot.png" alt=""></div>`).join('')}</div></div>
+${S.garden.map(g=>`<div class="gpot" title="${esc(g.book)}, ${g.date}">${bloom(g.f)}<img src="pot.png" alt=""></div>`).join('')}</div></div>
 <h2 class="gh">Progress garden</h2><div class="garden">${S.garden.map(g=>`<figure>${bloom(g.f)}<figcaption>${esc(g.book)}<br>${g.date}</figcaption></figure>`).join('')||'<p>Turn on the word tracker with the growing plant graphic and hit a session target to grow flowers here and on your bookshelf.</p>'}</div>`}
 const PANES=[['manuscript','Manuscript'],['plan','Planning'],['notes','Notes']];
 function bookV(b){return`<header class="top"><button data-act="home">← Library</button><input class="btitle" data-f="title" value="${esc(b.title)}">
