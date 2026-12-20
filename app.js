@@ -22,7 +22,7 @@ const HANDLE='<span class="blk-h" contenteditable="false"><button data-act="up">
 
 let S;try{S=JSON.parse(localStorage.getItem('wdesk'))}catch(e){}S=S||{books:[],garden:[],sess:{}};
 let V={},LR=null,D=null,T;
-const save=()=>{clearTimeout(T);T=setTimeout(()=>{try{localStorage.setItem('wdesk',JSON.stringify(S))}catch(e){}},300)};
+const save=()=>{clearTimeout(T);T=setTimeout(()=>{try{localStorage.setItem('wdesk',JSON.stringify(S))}catch(e){}window.cloudSave&&cloudSave(S)},300)};
 const cur=()=>S.books.find(x=>x.id==V.b),chap=id=>cur()?.chapters.find(c=>c.id==id);
 const newCh=n=>({id:uid(),title:'Chapter '+n,desc:'',html:'<p><br></p>',pt:''});
 function setStruct(b,t){b.plan.type=t;b.plan.points=STRUCTS[t].map((n,i)=>({id:uid(),name:n,color:BG[b.bg].pal[i%7],text:''}))}
@@ -141,7 +141,7 @@ const lie=(c,w)=>`<div class="lie" style="--c:${c};width:${w}px"></div>`;
 const pot=f=>`<svg class="pot" viewBox="0 0 110 200">${plantOld(1,f,55,150,.42)}${plantOld(.7,f,34,150,.32)}${plantOld(.8,f,78,150,.36)}<polygon points="22,145 88,145 80,198 30,198" fill="#b8693a" ${K1}/><rect x="18" y="140" width="74" height="12" rx="3" fill="#c97a45" ${K1}/></svg>`;
 const inkT=c=>{const n=parseInt(c.slice(1),16);return((n>>16)*.3+(n>>8&255)*.59+(n&255)*.11)>150?'#2a1d14':'#f6ecd6'};
 function homeV(){const[f,...r]=[...S.books].sort((a,b)=>b.updated-a.updated);
-return`<header class="top"><h1>My Library</h1><button data-act="newbook">+ New book</button></header>
+return`<header class="top"><h1>My Library</h1><span id="sync"></span><button data-act="newbook">+ New book</button><button data-act="logout">Log out</button></header>
 <div class="lib"><img src="shelf.jpg" alt=""><div class="srow">
 ${f?`<div class="lcover" data-act="open" data-id="${f.id}" style="--c:${f.color};color:${inkT(f.color)}"><b>${esc(f.title)}</b><small>${total(f).toLocaleString()} words</small><button class="del" data-act="delbook" data-id="${f.id}">✕</button></div>`:''}
 ${r.map(x=>{const h=R(x.id.charCodeAt(0)*7+x.id.charCodeAt(1));return`<div class="spine" data-act="open" data-id="${x.id}" title="${esc(x.title)}" style="--c:${x.color};color:${inkT(x.color)};height:${74+h*18}%;width:${3.4+h*1.4}cqw"><span>${esc(x.title)}</span></div>`}).join('')}
@@ -225,6 +225,7 @@ newbook(){const t=prompt('Book title','Untitled');if(t){const b=newBook(t);S.boo
 delbook(el,e){e.stopPropagation();if(confirm('Delete this book?')){S.books=S.books.filter(x=>x.id!=el.dataset.id);save();render()}},
 bgpick(){const b=cur(),m=modal(`<h3>Choose a background</h3><div class="bgs">${Object.entries(BG).map(([k,v])=>`<button data-k="${k}" class="${k==b.bg?'on':''}" style="background-image:url(${v.img})"><span>${v.n}</span></button>`).join('')}</div>`,()=>{});
 m.querySelector('.bgs').onclick=e=>{const k=e.target.closest('[data-k]')?.dataset.k;if(!k)return;b.bg=k;b.plan.points.forEach((p,i)=>p.color=BG[k].pal[i%7]);save();m.remove();render()}},
+async logout(){if(window.cloudFlush)await cloudFlush();if(window.sb)await sb.auth.signOut();localStorage.removeItem('wdesk');location.reload()},
 tab(el){V.L=el.dataset.k;render()},split(){V.R=V.R?'':V.L=='manuscript'?'plan':'manuscript';render()},R(el){V.R=el.value;render()},set(){V.set=!V.set;render()},side(){V.side=!V.side;render()},edit(){V.edit=!V.edit;render()},
 cyc(el){const b=cur(),p=b.plan.points.find(x=>x.id==el.dataset.id),pal=BG[b.bg].pal;p.color=pal[(pal.indexOf(p.color)+1)%pal.length];save();render()},
 addf(el){const c=cur().plan.chars.find(x=>x.id==el.dataset.id);if(el.value)c[el.value]='';save();render()},
