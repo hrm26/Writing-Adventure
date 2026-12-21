@@ -11,7 +11,7 @@ forest:{n:'Enchanted forest',img:'forest.jpg',bar:'#3e2a1c',acc:'#b5652f',pal:['
 sky:{n:'Celestial map',img:'sky.jpg',bar:'#141f3a',acc:'#b8963e',pal:['#d9c17a','#4a5f8a','#a9b8d0','#b8963e','#1c2a4a','#e8dcb5','#6f86b0']},
 watercolour:{n:'Watercolour courtyard',img:'watercolour.jpg',bar:'#4a3a2a',acc:'#2e7a8a',pal:['#6aa84f','#2e7a8a','#d64933','#c9a46a','#7a5a3a','#a8c98a','#e8a33d']}};
 const BOOKC=['#5b7f9c','#c46f35','#d9b98a','#7d2f28','#8a5233','#3d5a3a','#4a6f8c'];
-const FMT=[['bullets','Bullet points'],['timeline','Timeline'],['stickies','Sticky notes']];
+const FMT=[['bullets','Bullet points'],['beats','Plot points by chapter'],['timeline','Timeline'],['stickies','Sticky notes']];
 const THEMES=[['stars','Starry sky'],['cup','Goblet'],['climb','Rock climber'],['knit','Knitted scarf'],['cake','Cake'],['plant','Growing plant']];
 const FL={rose:'#d9a08f',tulip:'#e0a77a',sunflower:'#e3c06a',daisy:'#f6efe2',lavender:'#b3a6cf',bluebell:'#9fb0d0',poppy:'#cf7a62'};
 const LANGS=[['en-GB','English (UK)'],['en-US','English (US)'],['en-AU','English (Australia)'],['en-CA','English (Canada)'],['en-NZ','English (NZ)'],['en-ZA','English (South Africa)'],['fr','French'],['de-DE','German'],['es','Spanish'],['it','Italian'],['nl','Dutch'],['pt-PT','Portuguese (PT)'],['pt-BR','Portuguese (BR)']];
@@ -26,9 +26,9 @@ const save=()=>{clearTimeout(T);T=setTimeout(()=>{try{localStorage.setItem('wdes
 const cur=()=>S.books.find(x=>x.id==V.b),chap=id=>cur()?.chapters.find(c=>c.id==id);
 const newCh=n=>({id:uid(),title:'Chapter '+n,desc:'',html:'<p><br></p>',pt:''});
 function setStruct(b,t){b.plan.type=t;b.plan.points=STRUCTS[t].map((n,i)=>({id:uid(),name:n,color:BG[b.bg].pal[i%7],text:''}))}
-function newBook(t){const b={id:uid(),title:t,updated:Date.now(),color:BOOKC[Math.floor(Math.random()*7)],bg:'library',track:false,target:80000,sessTarget:500,theme:'stars',flower:'rose',lang:'en-GB',dict:[],gram:false,notes:'<p><br></p>',refs:[],chapters:[newCh(1)],plan:{name:'My structure',type:'three',formats:['bullets'],points:[],stickies:[],chars:[]}};setStruct(b,'three');return b}
+function newBook(t){const b={id:uid(),title:t,updated:Date.now(),color:BOOKC[Math.floor(Math.random()*7)],bg:'library',track:false,target:80000,sessTarget:500,theme:'stars',flower:'rose',lang:'en-GB',dict:[],gram:false,notes:'<p><br></p>',refs:[],chapters:[newCh(1)],plan:{name:'My structure',type:'three',formats:['bullets'],points:[],stickies:[],chars:[],beats:[]}};setStruct(b,'three');return b}
 if(!S.books.length){const b=newBook('The Lighthouse Keeper');b.chapters=[1,2,3].map(newCh);b.chapters[0].html='<p>The lamp had not gone out in forty years. Tonight it flickered.</p>';b.chapters[0].pt=b.chapters[1].pt=b.plan.points[0].id;b.chapters[2].pt=b.plan.points[1].id;S.books.push(b);S.books.push(Object.assign(newBook('Salt & Iron'),{updated:1}),Object.assign(newBook('Starfall'),{updated:2}),Object.assign(newBook('The Glass Orchard'),{updated:3}))}
-S.books.forEach(b=>{b.bg??='library';b.track??=false});
+S.books.forEach(b=>{b.bg??='library';b.track??=false;b.plan.beats??=[]});
 
 const words=h=>(h||'').replace(/<span class="blk-h"[\s\S]*?<\/span>/g,'').replace(/<[^>]+>/g,' ').replace(/&\w+;/g,' ').split(/\s+/).filter(w=>/[\p{L}\p{N}]/u.test(w)).length;
 const total=b=>b.chapters.reduce((a,c)=>a+words(c.html),0);
@@ -155,12 +155,17 @@ function bookV(b){return`<header class="top"><button data-act="home">← Library
 <label><input type="checkbox" data-f="track" data-r ${b.track?'checked':''}> Word tracker</label>${b.track?`<label>Book target <input type="number" data-f="target" value="${b.target}"></label><label>Session target <input type="number" data-f="sessTarget" value="${b.sessTarget}"></label>`:''}
 <label><input type="checkbox" data-f="gram" data-r ${b.gram?'checked':''}> Grammar checker</label>${b.gram?`<label>Language <select data-f="lang">${opt(LANGS,b.lang)}</select></label><button data-act="dict">📖 Dictionary</button>`:''}</div>`:''}${V.snd?soundV():''}
 <nav class="tabs">${PANES.map(([k,n])=>`<button data-act="tab" data-k="${k}" class="${V.L==k?'on':''}">${n}</button>`).join('')}<span style="flex:1"></span><button data-act="snd">Sound &amp; font</button><button data-act="bgpick">Background</button><button data-act="split">${V.R?'✕ Close split':'⇆ Split screen'}</button>${V.R?` Other side: <select data-act="R">${opt(PANES,V.R)}</select>`:''}</nav>
-<div id="stats"></div><main class="panes"><div class="pane">${pane(b,V.L)}</div>${V.R?`<div class="pane">${pane(b,V.R)}</div>`:''}</main>`}
+<div id="stats"></div><main class="panes"><div class="pane" style="${V.R?`flex:0 0 ${V.sw||50}%`:''}">${pane(b,V.L)}</div>${V.R?`<div class="divider" title="Drag to resize"></div><div class="pane">${pane(b,V.R)}</div>`:''}</main>`}
 const pane=(b,k)=>k=='plan'?planV(b):k=='notes'?notesV(b):msV(b);
 function stats(){const b=cur(),e=$('#stats');if(!b||!e)return;$$('.wc').forEach(w=>w.textContent=words(chap(w.dataset.id)?.html)+' words');
-if(!b.track){e.style.display='none';$$('.art').forEach(a=>{a.innerHTML='';a.parentNode.classList.remove('wm')});return}e.style.display='';const t=total(b),s=sess(b),sw=Math.max(0,t-s.start),p=sw/(b.sessTarget||1);
-e.innerHTML=`Book <progress value="${t}" max="${b.target}"></progress> ${t.toLocaleString()} / ${(+b.target).toLocaleString()} · Session <progress value="${sw}" max="${b.sessTarget}"></progress> ${sw} / ${b.sessTarget}
-<button data-act="newsess">New session</button> Graphic <select data-f="theme">${opt(THEMES,b.theme)}</select>${b.theme=='plant'?` Flower <select data-f="flower">${opt(FLOWERS,flk(b.flower))}</select>`:''}`;if(b.theme=='plant'&&p>=1&&!s.planted)A.plant();
+if(!b.track){e.style.display='none';$$('.art').forEach(a=>{a.innerHTML='';a.parentNode.classList.remove('wm')});return}e.style.display='';
+const t=total(b),s=sess(b),sw=Math.max(0,t-s.start),p=b.sessTarget>0?sw/b.sessTarget:0,k=(S.tc?'c':'o')+b.theme;
+if(e.dataset.k!=k){e.dataset.k=k;e.innerHTML=S.tc?`<button data-act="tcol" title="Show tracker">▸</button> Session <progress id="sp1"></progress> <b id="sw1"></b> / <span id="st1"></span> words`
+:`<button data-act="tcol" title="Hide tracker">▾</button> Book <progress id="bp"></progress> <b id="bw"></b> / <input type="number" class="tg" data-f="target" value="${b.target}"> · Session <progress id="sp1"></progress> <b id="sw1"></b> / <input type="number" class="tg" data-f="sessTarget" value="${b.sessTarget}"> words
+<button data-act="newsess">New session</button> Graphic <select data-f="theme" data-r>${opt(THEMES,b.theme)}</select>${b.theme=='plant'?` Flower <select data-f="flower">${opt(FLOWERS,flk(b.flower))}</select>`:''}`}
+const q=id=>e.querySelector('#'+id),sp=q('sp1');q('sw1').textContent=sw;if(q('st1'))q('st1').textContent=b.sessTarget;sp.max=b.sessTarget||1;sp.value=Math.min(sw,sp.max);
+if(q('bp')){q('bp').max=b.target||1;q('bp').value=Math.min(t,q('bp').max);q('bw').textContent=t.toLocaleString()}
+if(b.theme=='plant'&&p>=1&&!s.planted)A.plant();
 $$('.art').forEach(a=>{a.className='art'+(b.theme=='stars'?' full':'');a.parentNode.classList.toggle('wm',b.theme!='stars');a.innerHTML=art(b.theme,p,b.flower)})}
 function msV(b){const pts=b.plan.points,P=id=>pts.find(p=>p.id==id),c=b.chapters.find(x=>x.id==V.ch)||b.chapters[0],p=P(c.pt),nums=id=>b.chapters.map((c,i)=>c.pt==id?i+1:0).filter(Boolean).join(', ');V.ch=c.id;
 return`<div class="ms"><aside class="side ${V.side?'':'shut'}"><button data-act="side">${V.side?'«':'»'}</button>${V.side?`<h3>Chapters</h3>
@@ -177,11 +182,14 @@ ${b.gram?'<div id="gram" class="gram"></div>':''}</section><div class="jump"><bu
 function planV(b){const P=b.plan,has=x=>P.formats.includes(x),cn=id=>b.chapters.map((c,i)=>[c,i]).filter(([c])=>(c.pt||'')==id),
 chip=([c,i],col)=>`<span class="chip" draggable="true" data-chip="${c.id}" style="background:${col}">${i+1}. ${esc(c.title)}</span>`;
 return`<div class="plan"><h2>Planning</h2><div class="row"><label>Structure name <input data-f="plan.name" data-r value="${esc(P.name)}"></label>
-<label>Template <select data-act="struct">${opt(SN,P.type)}</select></label><span>Formats: ${FMT.map(([k,n])=>`<label><input type="checkbox" data-act="fmt" data-k="${k}" ${has(k)?'checked':''}> ${n}</label>`).join(' ')}</span></div>
+<label>Template <select data-act="struct">${opt(SN,P.type)}</select></label><span>Formats: ${FMT.map(([k,n])=>`<label><input type="checkbox" data-act="fmt" data-k="${k}" ${has(k)?'checked':''}> ${n}</label>`).join(' ')}</span>${has('beats')?`<label>Plot points view <select data-f="plan.bv" data-r>${opt([['chapter','Grouped by chapter'],['list','One list with chapter markers']],P.bv||'chapter')}</select></label>`:''}</div>
 <h3>${esc(P.name)}: structure points and chapter groups</h3><div class="points">${P.points.map(p=>`<div class="pt" data-ptdrop="${p.id}" style="border-color:${p.color}">
 <div class="pth"><button class="dot" data-act="cyc" data-id="${p.id}" title="Change colour" style="background:${p.color}"></button><input data-o="plan.points" data-id="${p.id}" data-f="name" data-r value="${esc(p.name)}"><button data-act="delpt" data-id="${p.id}">✕</button></div>
 <div class="chips">${cn(p.id).map(x=>chip(x,p.color)).join('')}<button data-act="addchs" data-id="${p.id}">+ Add chapters</button></div>
-${has('bullets')?`<textarea rows="4" placeholder="• beats (one per line)" data-o="plan.points" data-id="${p.id}" data-f="text">${esc(p.text)}</textarea>`:''}</div>`).join('')}
+${has('bullets')?`<textarea rows="8" placeholder="• beats (one per line)" data-o="plan.points" data-id="${p.id}" data-f="text">${esc(p.text)}</textarea>`:''}${has('beats')?`<div class="beats">${(()=>{const bs=P.beats.filter(x=>x.pt==p.id),cols=Object.fromEntries(b.chapters.map((c,i)=>[c.id,i])),
+row=(x,mk)=>`<div class="beat">${mk?`<select data-o="plan.beats" data-id="${x.id}" data-f="ch" data-r title="Chapter" style="background:${x.ch?p.color:'#bbb'}"><option value="">–</option>${opt(b.chapters.map((c,i)=>[c.id,'Ch '+(i+1)]),x.ch)}</select>`:''}<textarea data-o="plan.beats" data-id="${x.id}" data-f="t" placeholder="Plot point">${esc(x.t)}</textarea><button data-act="delbeat" data-id="${x.id}">✕</button></div>`;
+return (P.bv||'chapter')=='list'?bs.map(x=>row(x,1)).join('')+`<button data-act="addbeat" data-id="${p.id}">+ Plot point</button>`
+:[...cn(p.id),[{id:'',title:'Not linked to a chapter'},-1]].map(([c,i])=>`<div class="bch" style="--c:${p.color}"><b>${i<0?c.title:`Chapter ${i+1}: ${esc(c.title)}`}</b>${bs.filter(x=>(x.ch||'')==c.id||(!c.id&&x.ch&&cols[x.ch]==null)).map(x=>row(x)).join('')}<button data-act="addbeat" data-id="${p.id}" data-ch="${c.id}">+ Plot point</button></div>`).join('')})()}</div>`:''}</div>`).join('')}
 <div class="pt" data-ptdrop=""><b>Unassigned</b><div class="chips">${cn('').map(x=>chip(x,'#ddd')).join('')}</div></div></div><button data-act="addpt">+ Structure point</button>
 <h3>Chapter descriptions</h3>${b.chapters.map((c,i)=>`<div class="chd"><b>${i+1}. ${esc(c.title)}</b><input placeholder="Add a description (shows in the chapter list)" data-o="chapters" data-id="${c.id}" data-f="desc" data-r value="${esc(c.desc)}"></div>`).join('')}
 ${has('timeline')?`<h3>Timeline</h3><div class="timeline">${P.points.map(p=>`<div class="tl" style="--c:${p.color}"><b>${esc(p.name)}</b><small>${cn(p.id).map(([c,i])=>'Ch '+(i+1)).join(', ')}</small><div>${esc(p.text).replace(/\n/g,'<br>')}</div></div>`).join('')}</div>`:''}
@@ -226,6 +234,8 @@ delbook(el,e){e.stopPropagation();if(confirm('Delete this book?')){S.books=S.boo
 bgpick(){const b=cur(),m=modal(`<h3>Choose a background</h3><div class="bgs">${Object.entries(BG).map(([k,v])=>`<button data-k="${k}" class="${k==b.bg?'on':''}" style="background-image:url(${v.img})"><span>${v.n}</span></button>`).join('')}</div>`,()=>{});
 m.querySelector('.bgs').onclick=e=>{const k=e.target.closest('[data-k]')?.dataset.k;if(!k)return;b.bg=k;b.plan.points.forEach((p,i)=>p.color=BG[k].pal[i%7]);save();m.remove();render()}},
 async logout(){if(window.cloudFlush)await cloudFlush();if(window.sb)await sb.auth.signOut();localStorage.removeItem('wdesk');location.reload()},
+bold(){document.execCommand('bold')},ital(){document.execCommand('italic')},undl(){document.execCommand('underline')},tcol(){S.tc=!S.tc;save();stats()},
+addbeat(el){cur().plan.beats.push({id:uid(),pt:el.dataset.id,ch:el.dataset.ch||'',t:''});save();render()},delbeat(el){const P=cur().plan;P.beats=P.beats.filter(x=>x.id!=el.dataset.id);save();render()},
 tab(el){V.L=el.dataset.k;render()},split(){V.R=V.R?'':V.L=='manuscript'?'plan':'manuscript';render()},R(el){V.R=el.value;render()},set(){V.set=!V.set;render()},side(){V.side=!V.side;render()},edit(){V.edit=!V.edit;render()},
 cyc(el){const b=cur(),p=b.plan.points.find(x=>x.id==el.dataset.id),pal=BG[b.bg].pal;p.color=pal[(pal.indexOf(p.color)+1)%pal.length];save();render()},
 addf(el){const c=cur().plan.chars.find(x=>x.id==el.dataset.id);if(el.value)c[el.value]='';save();render()},
@@ -283,6 +293,8 @@ addEventListener('drop',e=>{if(!D)return;e.preventDefault();const b=cur(),t=e.ta
 if(D.blk){const pg=t.closest('.page');if(pg){const cp=document.caretPositionFromPoint?.(e.clientX,e.clientY),r=cp?{n:cp.offsetNode}:{n:document.caretRangeFromPoint?.(e.clientX,e.clientY)?.startContainer},src=D.blk.closest('.page'),n=topOf(pg,r.n);n&&n!==D.blk?n.before(D.blk):pg.append(D.blk);sync(pg);if(src!==pg)sync(src)}}
 else if(D.ch){const li=t.closest('[data-chli]');if(li&&li.dataset.chli!=D.ch){const a=b.chapters,[c]=a.splice(a.findIndex(x=>x.id==D.ch),1);a.splice(a.findIndex(x=>x.id==li.dataset.chli),0,c);save();render()}}
 else if(D.chip){const p=t.closest('[data-ptdrop]');if(p){chap(D.chip).pt=p.dataset.ptdrop;save();render()}}D=null});
+addEventListener('pointerdown',e=>{const d=e.target.closest('.divider');if(!d)return;e.preventDefault();const box=d.parentNode.getBoundingClientRect(),L=d.previousElementSibling,mv=v=>{V.sw=Math.min(70,Math.max(30,(v.clientX-box.left)/box.width*100));L.style.flex=`0 0 ${V.sw}%`},up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up)};addEventListener('pointermove',mv);addEventListener('pointerup',up)});
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();if((e.ctrlKey||e.metaKey)&&!e.altKey&&'biu'.includes(k)&&k.length==1&&e.target.closest?.('.page')){e.preventDefault();document.execCommand({b:'bold',i:'italic',u:'underline'}[k])}});
 addEventListener('pointerdown',e=>{const el=e.target.closest('.sticky');if(!el||e.target.closest('textarea,button'))return;e.preventDefault();const s=cur().plan.stickies.find(x=>x.id==el.dataset.sid),ox=e.clientX-s.x,oy=e.clientY-s.y;
 const mv=v=>{s.x=Math.max(0,v.clientX-ox);s.y=Math.max(0,v.clientY-oy);el.style.left=s.x+'px';el.style.top=s.y+'px'},up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);save()};addEventListener('pointermove',mv);addEventListener('pointerup',up)});
 S.snd=S.snd||{type:false,amb:'',vol:.5,font:'garamond'};
