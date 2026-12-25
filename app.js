@@ -20,9 +20,13 @@ const CF=[['name','Name'],['role','Role'],['age','Age'],['look','Appearance'],['
 const RF=[['author','Author (Surname, I.)'],['title','Title'],['year','Year'],['pub','Publisher / site'],['url','URL'],['acc','Accessed date']];
 const HANDLE='<span class="blk-h" contenteditable="false"><button data-act="up">▲</button><button data-act="down">▼</button><b draggable="true" title="Drag">⠿</b></span>';
 
+const UNDO=[];UNDO.pending=false;
+function snap(){const j=JSON.stringify({S,V});if(UNDO.pending)UNDO[UNDO.length-1]=j;else UNDO.push(j);if(UNDO.length>40)UNDO.shift();UNDO.pending=true}
+function undoToast(){let t=$('#undo');if(!t){t=document.createElement('div');t.id='undo';t.className='toast';document.body.append(t)}t.innerHTML='Change made <button data-act="undo">↶ Undo</button>';clearTimeout(t.h);t.h=setTimeout(()=>t.remove(),9000)}
+addEventListener('input',e=>{if(e.isTrusted&&!(e.target.tagName=='SELECT'||e.target.type=='checkbox')){UNDO.length=0;UNDO.pending=false;$('#undo')?.remove()}},true);
 let S;try{S=JSON.parse(localStorage.getItem('wdesk'))}catch(e){}S=S||{books:[],garden:[],sess:{}};
 let V={},LR=null,D=null,T;
-const save=()=>{clearTimeout(T);T=setTimeout(()=>{try{localStorage.setItem('wdesk',JSON.stringify(S))}catch(e){}window.cloudSave&&cloudSave(S)},300)};
+const save=()=>{if(UNDO.pending){UNDO.pending=false;undoToast()}clearTimeout(T);T=setTimeout(()=>{try{localStorage.setItem('wdesk',JSON.stringify(S))}catch(e){}window.cloudSave&&cloudSave(S)},300)};
 const cur=()=>S.books.find(x=>x.id==V.b),chap=id=>cur()?.chapters.find(c=>c.id==id);
 const newCh=n=>({id:uid(),title:'Chapter '+n,desc:'',html:'<p><br></p>',pt:''});
 function setStruct(b,t){b.plan.type=t;b.plan.points=STRUCTS[t].map((n,i)=>({id:uid(),name:n,color:BG[b.bg].pal[i%7],text:''}))}
@@ -179,7 +183,7 @@ return`<div class="ms"><aside class="side ${V.side?'':'shut'}"><button data-act=
 <div class="crow"><select data-o="chapters" data-id="${c.id}" data-f="pt" data-r><option value="">Structure point…</option>${opt(pts.map(x=>[x.id,esc(x.name)]),c.pt)}</select><span class="wc" data-id="${c.id}"></span>
 <button data-act="movech" data-id="${c.id}">Move chapter</button><button data-act="delch" data-id="${c.id}">Delete chapter</button></div>
 <div class="page" contenteditable="true" lang="${b.lang}" data-o="chapters" data-id="${c.id}" data-f="html">${c.html}</div></article>
-${b.gram?'<div id="gram" class="gram"></div>':''}</section><div class="jump"><button data-act="top" title="To top">⤒</button><button data-act="bottom" title="To bottom">⤓</button></div></div></div>`}
+${b.gram?'<div id="gram" class="gram"></div>':''}</section><div class="wcfloat"><span class="wc" data-id="${c.id}"></span></div><div class="jump"><button data-act="top" title="To top">⤒</button><button data-act="bottom" title="To bottom">⤓</button></div></div></div>`}
 function planV(b){const P=b.plan,has=x=>P.formats.includes(x),cn=id=>b.chapters.map((c,i)=>[c,i]).filter(([c])=>(c.pt||'')==id),
 chip=([c,i],col)=>`<span class="chip" draggable="true" data-chip="${c.id}" style="background:${col}">${i+1}. ${esc(c.title)}</span>`;
 return`<div class="plan"><h2>Planning</h2><div class="row"><label>Structure name <input data-f="plan.name" data-r value="${esc(P.name)}"></label>
@@ -187,10 +191,10 @@ return`<div class="plan"><h2>Planning</h2><div class="row"><label>Structure name
 <h3>${esc(P.name)}: structure points and chapter groups</h3><div class="points">${P.points.map(p=>`<div class="pt" data-ptdrop="${p.id}" style="border-color:${p.color}">
 <div class="pth"><button class="dot" data-act="cyc" data-id="${p.id}" title="Change colour" style="background:${p.color}"></button><input data-o="plan.points" data-id="${p.id}" data-f="name" data-r value="${esc(p.name)}"><button data-act="delpt" data-id="${p.id}">✕</button></div>
 <div class="chips">${cn(p.id).map(x=>chip(x,p.color)).join('')}<button data-act="addchs" data-id="${p.id}">+ Add chapters</button></div>
-${has('bullets')?`<textarea rows="8" placeholder="• beats (one per line)" data-o="plan.points" data-id="${p.id}" data-f="text">${esc(p.text)}</textarea>`:''}${has('beats')?`<div class="beats">${(()=>{const bs=P.beats.filter(x=>x.pt==p.id),cols=Object.fromEntries(b.chapters.map((c,i)=>[c.id,i])),
-row=(x,mk)=>`<div class="beat">${mk?`<select data-o="plan.beats" data-id="${x.id}" data-f="ch" data-r title="Chapter" style="background:${x.ch?p.color:'#bbb'}"><option value="">–</option>${opt(b.chapters.map((c,i)=>[c.id,'Ch '+(i+1)]),x.ch)}</select>`:''}<textarea data-o="plan.beats" data-id="${x.id}" data-f="t" placeholder="Plot point">${esc(x.t)}</textarea><button data-act="delbeat" data-id="${x.id}">✕</button></div>`;
+${has('bullets')?`<textarea rows="8" placeholder="• beats (one per line)" data-o="plan.points" data-id="${p.id}" data-f="text">${esc(p.text)}</textarea>`:''}${has('beats')?`<div class="beats" data-bpt="${p.id}">${(()=>{const bs=P.beats.filter(x=>x.pt==p.id),cols=Object.fromEntries(b.chapters.map((c,i)=>[c.id,i])),
+row=(x,mk)=>`<div class="beat" data-beat="${x.id}"><span class="bdrag" draggable="true" data-bd="${x.id}" title="Drag to move">⠿</span>${mk?`<select data-o="plan.beats" data-id="${x.id}" data-f="ch" data-r title="Chapter" style="background:${x.ch?p.color:'#bbb'}"><option value="">–</option>${opt(b.chapters.map((c,i)=>[c.id,'Ch '+(i+1)]),x.ch)}</select>`:''}<textarea data-o="plan.beats" data-id="${x.id}" data-f="t" placeholder="Plot point">${esc(x.t)}</textarea><button data-act="delbeat" data-id="${x.id}">✕</button></div>`;
 return (P.bv||'chapter')=='list'?bs.map(x=>row(x,1)).join('')+`<button data-act="addbeat" data-id="${p.id}">+ Plot point</button>`
-:[...cn(p.id),[{id:'',title:'Not linked to a chapter'},-1]].map(([c,i])=>(()=>{const k=p.id+':'+c.id,shut=(P.bcol||{})[k],mine=bs.filter(x=>(x.ch||'')==c.id||(!c.id&&x.ch&&cols[x.ch]==null));return`<div class="bch" style="--c:${p.color}"><b class="bh" data-act="bcol" data-k="${k}">${shut?'▸':'▾'} ${i<0?c.title:`Chapter ${i+1}: ${esc(c.title)}`} <small>(${mine.length})</small></b>${shut?'':mine.map(x=>row(x)).join('')+`<button data-act="addbeat" data-id="${p.id}" data-ch="${c.id}">+ Plot point</button>`}</div>`})()).join('')})()}</div>`:''}</div>`).join('')}
+:[...cn(p.id),[{id:'',title:'Not linked to a chapter'},-1]].map(([c,i])=>(()=>{const k=p.id+':'+c.id,shut=(P.bcol||{})[k],mine=bs.filter(x=>(x.ch||'')==c.id||(!c.id&&x.ch&&cols[x.ch]==null));return`<div class="bch" data-bch="${c.id}" data-bpt2="${p.id}" style="--c:${p.color}"><b class="bh" data-act="bcol" data-k="${k}">${shut?'▸':'▾'} ${i<0?c.title:`Chapter ${i+1}: ${esc(c.title)}`} <small>(${mine.length})</small></b>${shut?'':mine.map(x=>row(x)).join('')+`<button data-act="addbeat" data-id="${p.id}" data-ch="${c.id}">+ Plot point</button>`}</div>`})()).join('')})()}</div>`:''}</div>`).join('')}
 <div class="pt" data-ptdrop=""><b>Unassigned</b><div class="chips">${cn('').map(x=>chip(x,'#ddd')).join('')}</div></div></div><button data-act="addpt">+ Structure point</button>
 <h3>Chapter descriptions</h3>${b.chapters.map((c,i)=>`<div class="chd"><b>${i+1}. ${esc(c.title)}</b><input placeholder="Add a description (shows in the chapter list)" data-o="chapters" data-id="${c.id}" data-f="desc" data-r value="${esc(c.desc)}"></div>`).join('')}
 ${has('timeline')?`<h3>Timeline</h3><div class="timeline">${P.points.map(p=>`<div class="tl" style="--c:${p.color}"><b>${esc(p.name)}</b><small>${cn(p.id).map(([c,i])=>'Ch '+(i+1)).join(', ')}</small><div>${esc(p.text).replace(/\n/g,'<br>')}</div></div>`).join('')}</div>`:''}
@@ -237,13 +241,14 @@ m.querySelector('.bgs').onclick=e=>{const k=e.target.closest('[data-k]')?.datase
 async logout(){if(window.cloudFlush)await cloudFlush();if(window.sb)await sb.auth.signOut();localStorage.removeItem('wdesk');location.reload()},
 bold(){document.execCommand('bold')},ital(){document.execCommand('italic')},undl(){document.execCommand('underline')},tcol(){S.tc=!S.tc;save();stats()},
 addbeat(el){const id=uid();cur().plan.beats.push({id,pt:el.dataset.id,ch:el.dataset.ch||'',t:''});V.focus=id;save();render()},bcol(el){const P=cur().plan;P.bcol=P.bcol||{};P.bcol[el.dataset.k]=!P.bcol[el.dataset.k];save();render()},delbeat(el){const P=cur().plan;P.beats=P.beats.filter(x=>x.id!=el.dataset.id);save();render()},
+resolve(){const m=MK;if(!m)return;const pg=m.closest('.page');m.replaceWith(...m.childNodes);MK=null;$('#mkpop').style.display='none';sync(pg)},editcmt(){const m=MK;if(!m)return;const t=prompt('Edit comment',m.title);if(t){m.title=t;sync(m.closest('.page'))}$('#mkpop').style.display='none'},
 tab(el){V.L=el.dataset.k;render()},split(){V.R=V.R?'':V.L=='manuscript'?'plan':'manuscript';render()},R(el){V.R=el.value;render()},set(){V.set=!V.set;render()},side(){V.side=!V.side;render()},edit(){V.edit=!V.edit;render()},
 cyc(el){const b=cur(),p=b.plan.points.find(x=>x.id==el.dataset.id),pal=BG[b.bg].pal;p.color=pal[(pal.indexOf(p.color)+1)%pal.length];save();render()},
 addf(el){const c=cur().plan.chars.find(x=>x.id==el.dataset.id);if(el.value)c[el.value]='';save();render()},
 addchs(el){const b=cur(),id=el.dataset.id;modal(`<h3>Add chapters</h3>${b.chapters.map((c,i)=>`<label><input type="checkbox" value="${c.id}" ${c.pt==id?'checked':''}> ${i+1}. ${esc(c.title)}</label>`).join('')}`,m=>{m.querySelectorAll('input').forEach(x=>{const c=chap(x.value);if(x.checked)c.pt=id;else if(c.pt==id)c.pt=''});save();render()})},
-dict(){const b=cur(),m=modal(`<h3>📖 Dictionary</h3><p>Names and terms the grammar checker won't flag.<br>Type one and press Enter.</p><input class="dw" placeholder="Add a term"><ul class="dl"></ul>`,()=>{}),ul=m.querySelector('.dl'),
+dict(){const b=cur(),m=modal(`<h3>📖 Dictionary</h3><p>Names and terms the grammar checker won't flag.<br>Type one and press Enter.</p><div style="display:flex;gap:6px"><input class="dw" placeholder="Add a term" style="flex:1"><button class="da">Add</button></div><ul class="dl"></ul>`,m=>add(m.querySelector('.dw'))),ul=m.querySelector('.dl'),add=inp=>{const v=inp.value.trim();if(v&&!b.dict.includes(v))b.dict.push(v);inp.value='';save();draw()},
 draw=()=>ul.innerHTML=b.dict.map((w,i)=>`<li>${esc(w)} <button data-i="${i}">✕</button></li>`).join('');draw();const inp=m.querySelector('.dw');inp.focus();
-inp.onkeydown=e=>{const v=inp.value.trim();if(e.key=='Enter'&&v){if(!b.dict.includes(v))b.dict.push(v);inp.value='';save();draw()}};ul.onclick=e=>{const i=e.target.dataset.i;if(i!=null){b.dict.splice(i,1);save();draw()}}},
+inp.onkeydown=e=>{if(e.key=='Enter'){e.preventDefault();add(inp)}};m.querySelector('.da').onclick=()=>{add(inp);inp.focus()};ul.onclick=e=>{const i=e.target.dataset.i;if(i!=null){b.dict.splice(i,1);save();draw()}}},
 exp(el){const f=el.value;el.value='';if(f)exportBook(cur(),f)},
 addch(){const b=cur(),c=newCh(b.chapters.length+1);b.chapters.push(c);V.ch=c.id;save();render()},
 delch(el){const b=cur();if(!confirm('Delete this chapter?'))return;b.chapters=b.chapters.filter(c=>c.id!=el.dataset.id);if(!b.chapters.length)b.chapters.push(newCh(1));save();render()},
@@ -279,7 +284,7 @@ copyref(el){navigator.clipboard?.writeText($('#c'+el.dataset.id).textContent)}};
 
 /* ---------- events ---------- */
 function onIn(e){const t=e.target,b=cur();if(t.dataset.act=='vol'){S.snd.vol=+t.value;if(AMB)AMB.m.gain.value=S.snd.vol*.7;save();return}if(e.type=='change'&&t.tagName=='SELECT'&&t.dataset.act)return A[t.dataset.act](t);const f=t.dataset.f;if(!f||!b)return;
-if(e.type=='input'&&(t.tagName=='SELECT'||t.type=='checkbox'))return;
+if(e.type=='input'&&(t.tagName=='SELECT'||t.type=='checkbox'))return;if(e.type=='change'&&(t.tagName=='SELECT'||t.type=='checkbox'))snap();
 const o=t.dataset.o?t.dataset.o.split('.').reduce((a,k)=>a[k],b).find(x=>x.id==t.dataset.id):b;
 let v=t.isContentEditable?t.innerHTML:t.type=='checkbox'?t.checked:t.type=='number'?+t.value:t.value;if(f=='dict')v=v.split(',').map(s=>s.trim()).filter(Boolean);
 const k=f.split('.'),last=k.pop();k.reduce((a,x)=>a[x],o)[last]=v;if(f=='bg')b.plan.points.forEach((p,i)=>p.color=BG[v].pal[i%7]);b.updated=Date.now();save();stats();if(e.type=='change'&&'r' in t.dataset)render()}
@@ -288,11 +293,12 @@ addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(t&&t.tagN
 addEventListener('mousedown',e=>{if(e.target.closest('.tb button,.blk-h,#pop'))e.preventDefault()});
 document.addEventListener('selectionchange',()=>{const s=getSelection();if(s.rangeCount&&s.anchorNode&&E(s.anchorNode)?.closest('.page'))LR=s.getRangeAt(0).cloneRange();const p=$('#pop');if(s.rangeCount&&!s.isCollapsed&&E(s.anchorNode)?.closest('.page')){const r=s.getRangeAt(0).getBoundingClientRect();p.style.cssText=`display:flex;left:${r.left}px;top:${Math.max(0,r.top-44)}px`}else p.style.display='none'});
 addEventListener('dblclick',e=>{const c=e.target.closest('.cmt');if(!c)return;const t=prompt('Edit comment (leave empty to remove)',c.title);if(t===null)return;const pg=c.closest('.page');t?c.title=t:c.replaceWith(...c.childNodes);sync(pg)});
-addEventListener('dragstart',e=>{const t=e.target;if(t.nodeType!=1)return;if(t.matches('.blk-h b'))D={blk:t.closest('.blk')};else if(t.dataset.chli)D={ch:t.dataset.chli};else if(t.dataset.chip)D={chip:t.dataset.chip};if(D)e.dataTransfer.setData('text/plain','')});
+addEventListener('dragstart',e=>{const t=e.target;if(t.nodeType!=1)return;if(t.matches('.blk-h b'))D={blk:t.closest('.blk')};else if(t.dataset.chli)D={ch:t.dataset.chli};else if(t.dataset.chip)D={chip:t.dataset.chip};else if(t.dataset.bd)D={beat:t.dataset.bd};if(D)e.dataTransfer.setData('text/plain','')});
 addEventListener('dragover',e=>{if(D)e.preventDefault()});addEventListener('dragend',()=>D=null);
-addEventListener('drop',e=>{if(!D)return;e.preventDefault();const b=cur(),t=e.target.nodeType==1?e.target:e.target.parentElement;
+addEventListener('drop',e=>{if(!D)return;e.preventDefault();snap();const b=cur(),t=e.target.nodeType==1?e.target:e.target.parentElement;
 if(D.blk){const pg=t.closest('.page');if(pg){const cp=document.caretPositionFromPoint?.(e.clientX,e.clientY),r=cp?{n:cp.offsetNode}:{n:document.caretRangeFromPoint?.(e.clientX,e.clientY)?.startContainer},src=D.blk.closest('.page'),n=topOf(pg,r.n);n&&n!==D.blk?n.before(D.blk):pg.append(D.blk);sync(pg);if(src!==pg)sync(src)}}
 else if(D.ch){const li=t.closest('[data-chli]');if(li&&li.dataset.chli!=D.ch){const a=b.chapters,[c]=a.splice(a.findIndex(x=>x.id==D.ch),1);a.splice(a.findIndex(x=>x.id==li.dataset.chli),0,c);save();render()}}
+else if(D.beat){const a=b.plan.beats,row=t.closest('[data-beat]'),grp=t.closest('[data-bch]'),box=t.closest('[data-bpt]');if(row&&row.dataset.beat==D.beat||!box){D=null;return}const[x]=a.splice(a.findIndex(y=>y.id==D.beat),1);x.pt=box.dataset.bpt;if(grp)x.ch=grp.dataset.bch;const ti=row?a.findIndex(y=>y.id==row.dataset.beat):-1;ti<0?a.push(x):a.splice(ti,0,x);save();render()}
 else if(D.chip){const p=t.closest('[data-ptdrop]');if(p){chap(D.chip).pt=p.dataset.ptdrop;save();render()}}D=null});
 addEventListener('pointerdown',e=>{const d=e.target.closest('.divider');if(!d)return;e.preventDefault();const box=d.parentNode.getBoundingClientRect(),L=d.previousElementSibling,mv=v=>{V.sw=Math.min(70,Math.max(30,(v.clientX-box.left)/box.width*100));L.style.flex=`0 0 ${V.sw}%`},up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up)};addEventListener('pointermove',mv);addEventListener('pointerup',up)});
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();if((e.ctrlKey||e.metaKey)&&!e.altKey&&'biu'.includes(k)&&k.length==1&&e.target.closest?.('.page')){e.preventDefault();document.execCommand({b:'bold',i:'italic',u:'underline'}[k])}});
@@ -321,4 +327,12 @@ const soundV=()=>`<div class="settings"><label>Writing font <select data-act="wf
 Object.assign(A,{snd(){V.snd=!V.snd;render()},wfont(el){S.snd.font=el.value;save();document.body.classList.toggle('tw',el.value=='typewriter')},
 tw(){S.snd.type=!S.snd.type;save()},amb(el){S.snd.amb=el.value;save();ambience(el.value)}});
 document.body.classList.toggle('tw',S.snd.font=='typewriter');
+let MK=null;const MKN={'mk-red':'Red pen edit','mk-fact':'Fact check needed','mk-re':'Restructure','mk-rw':'Rewrite'};
+addEventListener('click',e=>{const p=$('#mkpop'),m=e.target.closest&&e.target.closest('.page .cmt,.page .mk');if(e.target.closest&&e.target.closest('#mkpop'))return;if(!m){p.style.display='none';MK=null;return}
+MK=m;const c=m.classList.contains('cmt'),r=m.getBoundingClientRect();p.innerHTML=c?`<i>“${esc(m.title)}”</i><button data-act="editcmt">Edit</button><button data-act="resolve">✓ Resolve</button>`:`<span>${MKN[[...m.classList].find(x=>MKN[x])]||'Marker'}</span><button data-act="resolve">Remove marker</button>`;
+p.style.cssText=`display:flex;left:${Math.max(8,r.left)}px;top:${r.bottom+6}px`},true);
+addEventListener('input',e=>{if(e.inputType!='insertText'||e.data!='-'||!e.target.closest||!e.target.closest('.page'))return;const s=getSelection();if(!s.rangeCount)return;const r=s.getRangeAt(0),n=r.startContainer,o=r.startOffset;if(n.nodeType!=3||o<2||n.data.slice(o-2,o)!='--')return;
+n.data=n.data.slice(0,o-2)+'—'+n.data.slice(o);const nr=document.createRange();nr.setStart(n,o-1);nr.collapse(true);s.removeAllRanges();s.addRange(nr);sync(e.target.closest('.page'))});
+A.undo=()=>{const u=UNDO.pop();$('#undo')?.remove();if(!u)return;const o=JSON.parse(u);S=o.S;V=o.V;UNDO.pending=false;save();render();if(UNDO.length)undoToast()};
+'newbook delbook addch delch pb cmt mk unmark blk up down movesel movech split2 plant struct fmt addpt delpt addchs addst delst addcc delcc addf addref delref resolve editcmt addbeat delbeat cyc bgpick dict newsess'.split(' ').forEach(n=>{const f=A[n];if(f)A[n]=function(...a){snap();return f.apply(this,a)}});
 render();
