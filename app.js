@@ -37,7 +37,7 @@ S.books.forEach(b=>{b.bg??='library';b.track??=false;b.plan.beats??=[]});
 const words=h=>(h||'').replace(/<span class="blk-h"[\s\S]*?<\/span>/g,'').replace(/<[^>]+>/g,' ').replace(/&\w+;/g,' ').split(/\s+/).filter(w=>/[\p{L}\p{N}]/u.test(w)).length;
 const total=b=>b.chapters.reduce((a,c)=>a+words(c.html),0);
 function sess(b){const d=new Date().toDateString();let s=S.sess[b.id];if(!s||s.date!=d){s=S.sess[b.id]={date:d,start:total(b),planted:false};save()}return s}
-function clean(h){const d=document.createElement('div');d.innerHTML=h;d.querySelectorAll('.blk-h').forEach(n=>n.remove());d.querySelectorAll('.mk,.cmt,.blk').forEach(n=>n.replaceWith(...n.childNodes));return d}
+function clean(h){const d=document.createElement('div');d.innerHTML=h;d.querySelectorAll('.blk-h').forEach(n=>n.remove());d.querySelectorAll('.mk,.cmt,.blk,.gerr').forEach(n=>n.replaceWith(...n.childNodes));return d}
 const plain=h=>{const t=document.createElement('textarea');t.innerHTML=clean(h).innerHTML.replace(/<\/(p|div|h\d)>|<br>/g,'\n').replace(/<hr[^>]*>/g,'\n* * *\n').replace(/<[^>]+>/g,'');return t.value.trim()};
 
 /* ---------- progress art ---------- */
@@ -132,7 +132,7 @@ const CLIMB_KNIT=(t,p)=>oldArt(t,p).replace(/^<svg[^>]*>|<\/svg>$/g,'');
 /* ---------- views ---------- */
 function render(){const b=cur(),bs=document.body;bs.className=b?'bk':'hm';if(b){const g=BG[b.bg];bs.style.setProperty('--img',`url(${g.img})`);bs.style.setProperty('--bar',g.bar);bs.style.setProperty('--acc',g.acc)}else bs.removeAttribute('style');
 $('#pop').style.display='none';const SEL='.pane,.ed,.side,.plan',sig=[V.b,V.L,V.R,V.ch].join('|'),sc=sig==render.sig?$$(SEL).map(e=>e.scrollTop):[];render.sig=sig;
-$('#app').innerHTML=b?bookV(b):homeV();$$(SEL).forEach((e,i)=>{if(sc[i])e.scrollTop=sc[i]});if(V.focus){const f=document.querySelector(`textarea[data-id="${V.focus}"],input[data-id="${V.focus}"]`);V.focus=null;f&&f.focus({preventScroll:true})}if(b)stats()}
+$('#app').innerHTML=b?bookV(b):V.page=='bunnies'?bunniesV():homeV();$$(SEL).forEach((e,i)=>{if(sc[i])e.scrollTop=sc[i]});if(V.focus){const f=document.querySelector(`textarea[data-id="${V.focus}"],input[data-id="${V.focus}"]`);V.focus=null;f&&f.focus({preventScroll:true})}if(b)stats()}
 const LEAF=w=>`<svg viewBox="0 0 20 30" width="${w}"><path d="M10 29 V3 M10 9 q-7 -2 -8 -8 q6 1 8 8 M10 15 q7 -2 8 -8 q-6 1 -8 8 M10 21 q-7 -2 -8 -8 q6 1 8 8 M10 27 q7 -2 8 -8 q-6 1 -8 8" fill="none" stroke="#d9b45a" stroke-width="1.1"/></svg>`;
 function vine(n,cls){let st='',o='';for(let i=0;i<n;i++){const x=30+Math.sin(i*.7)*12,y=i*22+10,d=i%2?1:-1,lx=x+d*14,ly=y+6;st+=`L${x} ${y} `;
 o+=`<ellipse cx="${lx}" cy="${ly}" rx="13" ry="7" fill="${['#4f7a3a','#6f9a4a','#a9b97a','#3f6b34'][i%4]}" stroke="#24391b" stroke-width="1" transform="rotate(${d*35+15} ${lx} ${ly})"/><line x1="${x}" y1="${y}" x2="${lx+d*9}" y2="${ly+2}" stroke="#24391b" stroke-width=".7"/>`}
@@ -147,7 +147,7 @@ const pot=f=>`<svg class="pot" viewBox="0 0 110 200">${plantOld(1,f,55,150,.42)}
 const inkT=c=>{const n=parseInt(c.slice(1),16);return((n>>16)*.3+(n>>8&255)*.59+(n&255)*.11)>150?'#2a1d14':'#f6ecd6'};
 function homeV(){const[f,...r]=[...S.books].sort((a,b)=>b.updated-a.updated);
 return`<header class="top"><h1>My Library</h1><span id="sync"></span><button data-act="newbook">+ New book</button><button data-act="logout">Log out</button></header>
-<div class="lib"><img src="shelf.jpg" alt=""><div class="srow">
+<div class="lib"><img src="shelf.jpg" alt=""><div class="bcover" data-act="bunnies" title="Open Plot Bunnies">${RIMG('fluffy',0)}<b>Plot Bunnies</b><small>${(S.ideas||[]).length} idea${(S.ideas||[]).length==1?'':'s'}</small></div><div class="srow">
 ${f?`<div class="lcover" data-act="open" data-id="${f.id}" style="--c:${f.color};color:${inkT(f.color)}"><b>${esc(f.title)}</b><small>${total(f).toLocaleString()} words</small><button class="del" data-act="delbook" data-id="${f.id}">✕</button></div>`:''}
 ${r.map(x=>{const h=R(x.id.charCodeAt(0)*7+x.id.charCodeAt(1));return`<div class="spine" data-act="open" data-id="${x.id}" title="${esc(x.title)}" style="--c:${x.color};color:${inkT(x.color)};height:${74+h*18}%;width:${3.4+h*1.4}cqw"><span>${esc(x.title)}</span></div>`}).join('')}
 ${S.garden.map(g=>`<div class="gpot" title="${esc(g.book)}, ${g.date}">${bloom(g.f)}<img src="pot.png" alt=""></div>`).join('')}</div></div>
@@ -182,7 +182,7 @@ return`<div class="ms"><aside class="side ${V.side?'':'shut'}"><button data-act=
 <input class="ctitle" data-o="chapters" data-id="${c.id}" data-f="title" data-r value="${esc(c.title)}">
 <div class="crow"><select data-o="chapters" data-id="${c.id}" data-f="pt" data-r><option value="">Structure point…</option>${opt(pts.map(x=>[x.id,esc(x.name)]),c.pt)}</select><span class="wc" data-id="${c.id}"></span>
 <button data-act="movech" data-id="${c.id}">Move chapter</button><button data-act="delch" data-id="${c.id}">Delete chapter</button></div>
-<div class="page" contenteditable="true" lang="${b.lang}" data-o="chapters" data-id="${c.id}" data-f="html">${c.html}</div></article>
+<div class="page" contenteditable="true" spellcheck="${b.gram?'false':'true'}" lang="${b.lang}" data-o="chapters" data-id="${c.id}" data-f="html">${c.html}</div></article>
 ${b.gram?'<div id="gram" class="gram"></div>':''}</section><div class="wcfloat"><span class="wc" data-id="${c.id}"></span></div><div class="jump"><button data-act="top" title="To top">⤒</button><button data-act="bottom" title="To bottom">⤓</button></div></div></div>`}
 function planV(b){const P=b.plan,has=x=>P.formats.includes(x),cn=id=>b.chapters.map((c,i)=>[c,i]).filter(([c])=>(c.pt||'')==id),
 chip=([c,i],col)=>`<span class="chip" draggable="true" data-chip="${c.id}" style="background:${col}">${i+1}. ${esc(c.title)}</span>`;
@@ -203,7 +203,8 @@ ${has('stickies')?`<h3>Sticky notes <button data-act="addst">+ Note</button></h3
 ${rest.length?`<select data-act="addf" data-id="${c.id}"><option value="">Add ▾</option>${opt(rest.map(([k,n])=>[k,n]))}</select>`:''} <button data-act="delcc" data-id="${c.id}">Delete</button></div>`}).join('')}</div></div>`}
 function cite(r){const a=esc(r.author||'Author'),t=`<i>${esc(r.title||'Title')}</i>`,y=esc(r.year||'n.d.'),p=esc(r.pub),u=esc(r.url),ac=esc(r.acc);
 return{APA:`${a} (${y}). ${t}. ${p}.${u?' '+u:''}`,MLA:`${a}. ${t}. ${p}, ${y}.${u?' '+u+'.':''}`,Chicago:`${a}. ${t}. ${p}, ${y}.${u?' '+u+'.':''}`,Harvard:`${a} (${y}) ${t}. ${p}.${u?` Available at: ${u}${ac?` (Accessed: ${ac})`:''}.`:''}`}[r.style||'APA']}
-const notesV=b=>`<div class="notes"><h2>Notes</h2><div class="page" contenteditable="true" data-f="notes">${b.notes}</div>
+const notesV=b=>`<div class="notes"><h2>Notes</h2>${(()=>{const cc=b.chapters.find(x=>x.id==V.ch)||b.chapters[0],id=V.nch=='general'?null:V.nch||cc.id,c=b.chapters.find(x=>x.id==id)||cc;
+return`<label>Notes for <select data-act="nch">${opt([['','Current chapter: '+esc(cc.title)],['general','General book notes'],...b.chapters.map((x,i)=>[x.id,`Chapter ${i+1}: ${esc(x.title)}`])],V.nch||'')}</select></label>`+(V.nch=='general'?`<div class="page" contenteditable="true" data-f="notes">${b.notes||'<p><br></p>'}</div>`:`<div class="page" contenteditable="true" data-o="chapters" data-id="${c.id}" data-f="notes">${c.notes||'<p><br></p>'}</div>`)})()}
 <h2>References <button data-act="addref">+ Reference</button></h2>${b.refs.map(r=>`<div class="ref"><div class="rf">${RF.map(([k,n])=>`<input placeholder="${n}" data-o="refs" data-id="${r.id}" data-f="${k}" data-r value="${esc(r[k])}">`).join('')}</div>
 <div class="cite"><select data-o="refs" data-id="${r.id}" data-f="style" data-r>${opt(['APA','MLA','Chicago','Harvard'],r.style)}</select> <span id="c${r.id}">${cite(r)}</span> <button data-act="copyref" data-id="${r.id}">Copy</button> <button data-act="delref" data-id="${r.id}">✕</button></div></div>`).join('')}</div>`;
 
@@ -233,7 +234,7 @@ z.generateAsync({type:'blob',mimeType:'application/epub+zip'}).then(bl=>dl(n+'.e
 
 /* ---------- actions ---------- */
 const A={
-home(){V={};render()},open(el){const b=S.books.find(x=>x.id==el.dataset.id);b.updated=Date.now();V={b:b.id,L:'manuscript',R:'',side:true,ch:b.chapters[0]?.id};save();render()},
+home(){V={};render()},open(el){const b=S.books.find(x=>x.id==el.dataset.id);b.updated=Date.now();V={b:b.id,L:'manuscript',R:'',side:true,ch:b.chapters[0]?.id,nch:''};save();render()},
 newbook(){const t=prompt('Book title','Untitled');if(t){const b=newBook(t);S.books.push(b);A.open({dataset:{id:b.id}})}},
 delbook(el,e){e.stopPropagation();if(confirm('Delete this book?')){S.books=S.books.filter(x=>x.id!=el.dataset.id);save();render()}},
 bgpick(){const b=cur(),m=modal(`<h3>Choose a background</h3><div class="bgs">${Object.entries(BG).map(([k,v])=>`<button data-k="${k}" class="${k==b.bg?'on':''}" style="background-image:url(${v.img})"><span>${v.n}</span></button>`).join('')}</div>`,()=>{});
@@ -264,11 +265,8 @@ up(el){const k=el.closest('.blk'),p=k.previousElementSibling;if(p)k.after(p);syn
 movesel(){const r=LR;if(!r||r.collapsed)return alert('Select some text first');const src=E(r.commonAncestorContainer).closest('.page');
 pick(0,(tb,cid,pos)=>{const d=document.createElement('div');d.append(r.extractContents());sync(src);const c=tb.chapters.find(x=>x.id==cid);c.html=pos=='start'?d.innerHTML+c.html:c.html+d.innerHTML;save();render()})},
 movech(el){const b=cur();pick(1,(tb,after)=>{const i=b.chapters.findIndex(c=>c.id==el.dataset.id),[c]=b.chapters.splice(i,1);tb.chapters.splice(after?tb.chapters.findIndex(x=>x.id==after)+1:0,0,c);if(!b.chapters.length)b.chapters.push(newCh(1));if(!tb.plan.points.some(p=>p.id==c.pt))c.pt='';if(tb!==b)V.ch=null;save();render()})},
-split2(){const r=LR,pg=r&&E(r.startContainer).closest('.page[data-o=chapters]');if(!pg)return alert('Click in the chapter where it should split');const b=cur(),i=b.chapters.findIndex(c=>c.id==pg.dataset.id),c=b.chapters[i],x=r.cloneRange();
+split2(){const r=LR,pg=r&&E(r.startContainer).closest('.page[data-o=chapters][data-f=html]');if(!pg)return alert('Click in the chapter where it should split');const b=cur(),i=b.chapters.findIndex(c=>c.id==pg.dataset.id),c=b.chapters[i],x=r.cloneRange();
 x.setEnd(pg,pg.childNodes.length);const d=document.createElement('div');d.append(x.extractContents());c.html=pg.innerHTML;const t=prompt('Title for the new chapter',c.title+' (part 2)');const nc={...newCh(0),title:t||c.title+' (part 2)',html:d.innerHTML||'<p><br></p>',pt:c.pt};b.chapters.splice(i+1,0,nc);V.ch=nc.id;save();render()},
-async gram(){const b=cur(),out=$('#gram'),txt=b.chapters.map(c=>plain(c.html)).join('\n\n'),ign=b.dict.map(w=>w.toLowerCase());out.textContent='Checking…';
-try{const j=await(await fetch('https://api.languagetool.org/v2/check',{method:'POST',body:new URLSearchParams({text:txt.slice(0,20000),language:b.lang})})).json();
-const m=j.matches.filter(m=>!ign.includes(txt.substr(m.offset,m.length).toLowerCase()));out.innerHTML='<h3>Grammar & spelling</h3>'+(m.length?'<ul>'+m.map(m=>`<li><i>${esc(m.context.text)}</i><br>${esc(m.message)} ${m.replacements.length?'→ <b>'+esc(m.replacements.slice(0,3).map(r=>r.value).join(', '))+'</b>':''}</li>`).join('')+'</ul>':'No issues found 🎉')}catch(e){out.textContent='Grammar service unreachable.'}},
 newsess(){const b=cur();S.sess[b.id]={date:new Date().toDateString(),start:total(b),planted:false};save();stats()},
 plant(){const b=cur();S.garden.push({f:b.flower,book:b.title,date:new Date().toLocaleDateString('en-GB')});sess(b).planted=true;save();stats();const t=document.createElement('div');t.className='toast';t.textContent='🌸 Session complete! Your flower is now on your bookshelf.';document.body.append(t);setTimeout(()=>t.remove(),4000)},
 struct(el){const b=cur(),old=b.plan.points;setStruct(b,el.value);b.plan.points.forEach((p,i)=>p.text=old[i]?.text||'');b.chapters.forEach(c=>{const i=old.findIndex(p=>p.id==c.pt);c.pt=b.plan.points[i]?.id||''});save();render()},
@@ -283,11 +281,11 @@ addref(){cur().refs.push({id:uid(),style:'APA'});save();render()},delref(el){con
 copyref(el){navigator.clipboard?.writeText($('#c'+el.dataset.id).textContent)}};
 
 /* ---------- events ---------- */
-function onIn(e){const t=e.target,b=cur();if(t.dataset.act=='vol'){S.snd.vol=+t.value;if(AMB)AMB.m.gain.value=S.snd.vol*.7;save();return}if(e.type=='change'&&t.tagName=='SELECT'&&t.dataset.act)return A[t.dataset.act](t);const f=t.dataset.f;if(!f||!b)return;
+function onIn(e){const t=e.target,b=cur();if(t.dataset.act=='vol'){S.snd.vol=+t.value;if(AMB)AMB.m.gain.value=S.snd.vol*.7;save();return}if(e.type=='change'&&t.tagName=='SELECT'&&t.dataset.act)return A[t.dataset.act](t);const f=t.dataset.f,root=t.dataset.root?S:b;if(!f||!root)return;
 if(e.type=='input'&&(t.tagName=='SELECT'||t.type=='checkbox'))return;if(e.type=='change'&&(t.tagName=='SELECT'||t.type=='checkbox'))snap();
-const o=t.dataset.o?t.dataset.o.split('.').reduce((a,k)=>a[k],b).find(x=>x.id==t.dataset.id):b;
-let v=t.isContentEditable?t.innerHTML:t.type=='checkbox'?t.checked:t.type=='number'?+t.value:t.value;if(f=='dict')v=v.split(',').map(s=>s.trim()).filter(Boolean);
-const k=f.split('.'),last=k.pop();k.reduce((a,x)=>a[x],o)[last]=v;if(f=='bg')b.plan.points.forEach((p,i)=>p.color=BG[v].pal[i%7]);b.updated=Date.now();save();stats();if(e.type=='change'&&'r' in t.dataset)render()}
+const o=t.dataset.o?t.dataset.o.split('.').reduce((a,k)=>a[k],root).find(x=>x.id==t.dataset.id):root;
+let v=t.isContentEditable?(t.querySelector('.gerr')?(()=>{const d=document.createElement('div');d.innerHTML=t.innerHTML;d.querySelectorAll('.gerr').forEach(n=>n.replaceWith(...n.childNodes));return d.innerHTML})():t.innerHTML):t.type=='checkbox'?t.checked:t.type=='number'?+t.value:t.value;if(f=='dict')v=v.split(',').map(s=>s.trim()).filter(Boolean);
+const k=f.split('.'),last=k.pop();k.reduce((a,x)=>a[x],o)[last]=v;if(f=='bg')b.plan.points.forEach((p,i)=>p.color=BG[v].pal[i%7]);if(b)b.updated=Date.now();save();stats();if(e.type=='change'&&'r' in t.dataset)render()}
 addEventListener('input',onIn);addEventListener('change',onIn);
 addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(t&&t.tagName!='SELECT')A[t.dataset.act]?.(t,e)});
 addEventListener('mousedown',e=>{if(e.target.closest('.tb button,.blk-h,#pop'))e.preventDefault()});
@@ -328,11 +326,69 @@ Object.assign(A,{snd(){V.snd=!V.snd;render()},wfont(el){S.snd.font=el.value;save
 tw(){S.snd.type=!S.snd.type;save()},amb(el){S.snd.amb=el.value;save();ambience(el.value)}});
 document.body.classList.toggle('tw',S.snd.font=='typewriter');
 let MK=null;const MKN={'mk-red':'Red pen edit','mk-fact':'Fact check needed','mk-re':'Restructure','mk-rw':'Rewrite'};
-addEventListener('click',e=>{const p=$('#mkpop'),m=e.target.closest&&e.target.closest('.page .cmt,.page .mk');if(e.target.closest&&e.target.closest('#mkpop'))return;if(!m){p.style.display='none';MK=null;return}
-MK=m;const c=m.classList.contains('cmt'),r=m.getBoundingClientRect();p.innerHTML=c?`<i>“${esc(m.title)}”</i><button data-act="editcmt">Edit</button><button data-act="resolve">✓ Resolve</button>`:`<span>${MKN[[...m.classList].find(x=>MKN[x])]||'Marker'}</span><button data-act="resolve">Remove marker</button>`;
+addEventListener('click',e=>{const p=$('#mkpop'),m=e.target.closest&&e.target.closest('.page .cmt,.page .mk,.page .gerr');if(e.target.closest&&e.target.closest('#mkpop'))return;if(!m){p.style.display='none';MK=null;return}
+MK=m;const c=m.classList.contains('cmt'),r=m.getBoundingClientRect();p.innerHTML=m.classList.contains('gerr')?`<span>${esc(m.dataset.msg)}</span>${JSON.parse(m.dataset.rep||'[]').map(x=>`<button data-act="gfix" data-r="${esc(x)}">${esc(x)}</button>`).join('')}<button data-act="gdict">Add to dictionary</button><button data-act="gign">Ignore</button>`:c?`<i>“${esc(m.title)}”</i><button data-act="editcmt">Edit</button><button data-act="resolve">✓ Resolve</button>`:`<span>${MKN[[...m.classList].find(x=>MKN[x])]||'Marker'}</span><button data-act="resolve">Remove marker</button>`;
 p.style.cssText=`display:flex;left:${Math.max(8,r.left)}px;top:${r.bottom+6}px`},true);
 addEventListener('input',e=>{if(e.inputType!='insertText'||e.data!='-'||!e.target.closest||!e.target.closest('.page'))return;const s=getSelection();if(!s.rangeCount)return;const r=s.getRangeAt(0),n=r.startContainer,o=r.startOffset;if(n.nodeType!=3||o<2||n.data.slice(o-2,o)!='--')return;
 n.data=n.data.slice(0,o-2)+'—'+n.data.slice(o);const nr=document.createRange();nr.setStart(n,o-1);nr.collapse(true);s.removeAllRanges();s.addRange(nr);sync(e.target.closest('.page'))});
+const IDC=['#f3d9b1','#e8c3b9','#cfdcc0','#c9d7e8','#f0e2a8','#e3cfe6','#d8c7b0','#f6efe2'];
+const WCDEFS=`<svg width="0" height="0" style="position:absolute"><defs>
+<filter id="wcf" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".025" numOctaves="3" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="7" result="d"/><feGaussianBlur in="d" stdDeviation="1.1" result="b"/>
+<feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="2" result="g"/><feColorMatrix in="g" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -.55 1.12" result="ga"/><feComposite in="b" in2="ga" operator="in"/></filter>
+<filter id="wcl"><feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="2.5"/></filter>
+<radialGradient id="fur" cx="45%" cy="40%" r="65%"><stop offset="0" stop-color="#d9bf9c"/><stop offset=".7" stop-color="#bf9c76"/><stop offset="1" stop-color="#a5805c"/></radialGradient>
+<radialGradient id="ear" cx="50%" cy="60%" r="60%"><stop offset="0" stop-color="#eab3ae"/><stop offset="1" stop-color="#d79b97" stop-opacity=".4"/></radialGradient></defs></svg>`;
+const RI={lie:'rab-lie.png',grey:'rab-grey.png',fluffy:'rab-fluffy.png',patch:'rab-patch.png',liedown:'rab-liedown.png',leaf:'rab-leaf.png',black:'rab-black.png'},RIMG=(n,w)=>`<img class="rab" src="${RI[n]}" alt="" style="width:${w}px">`;
+const RABBIT_OLD=(w,flip)=>{const sh=`<ellipse cx="60" cy="88" rx="34" ry="25"/><ellipse cx="28" cy="92" rx="9" ry="8"/><path d="M78 46 q-8 -34 3 -42 q11 5 4 42z"/><path d="M90 48 q8 -32 19 -36 q7 9 -9 40z"/><ellipse cx="88" cy="64" rx="21" ry="18"/><ellipse cx="74" cy="111" rx="11" ry="4"/><ellipse cx="50" cy="111" rx="11" ry="4"/>`;
+return`<svg class="rab" viewBox="0 0 120 124" width="${w}" style="${flip?'transform:scaleX(-1)':''}"><ellipse cx="62" cy="117" rx="48" ry="6" fill="#9ab37a" opacity=".45" filter="url(#wcf)"/>
+<g filter="url(#wcf)"><g fill="#9c7a58" stroke="#8a6848" stroke-width="2.6" stroke-linejoin="round" opacity=".55">${sh}</g><g fill="url(#fur)" opacity=".95">${sh}</g><ellipse cx="28" cy="92" rx="8" ry="7" fill="#fbf7ef"/><path d="M80 43 q-4 -26 1 -33 q6 4 2 33z M93 46 q6 -25 14 -29 q3 7 -8 30z" fill="url(#ear)"/>
+<ellipse cx="97" cy="72" rx="9" ry="6" fill="#f1e6d6"/><ellipse cx="52" cy="80" rx="18" ry="10" fill="#e3cdb0" opacity=".6"/><ellipse cx="70" cy="100" rx="22" ry="6" fill="#8f6c4c" opacity=".35"/></g>
+
+<circle cx="94" cy="59" r="2.6" fill="#2a1d14"/><circle cx="94.8" cy="58.2" r=".7" fill="#fff"/><path d="M107 66 l3 1.5 l-3 1.5z" fill="#c97a78"/><path d="M103 70 l12 -3 M103 72 l12 2" stroke="#6b5440" stroke-width=".5"/></svg>`};
+const CARROT=`<svg viewBox="0 0 60 120" width="30"><g filter="url(#wcf)" stroke="#6b5440" stroke-width=".8" stroke-linejoin="round" opacity=".92"><path d="M22 40 L30 116 L38 40 Q30 32 22 40z" fill="#e8893a"/><path d="M26 60 h6 M27 78 h5 M28 95 h4" stroke-width="1"/><path d="M30 38 q-14 -20 -8 -34 q8 12 8 34 q2 -24 12 -32 q4 14 -12 32 q14 -16 22 -10 q-6 12 -22 10" fill="#7fa05a"/></g></svg>`;
+const SPRIG=`<svg viewBox="0 0 80 60" width="60"><g filter="url(#wcf)" stroke="#6b5440" stroke-width=".7" fill="#9ab37a" opacity=".9"><path d="M4 56 Q40 40 76 8" fill="none"/>${[[18,48,-20],[30,40,25],[42,32,-25],[54,24,25],[66,15,-20]].map(([x,y,r])=>`<ellipse cx="${x}" cy="${y}" rx="8" ry="4" transform="rotate(${r} ${x} ${y})"/>`).join('')}<circle cx="74" cy="8" r="4" fill="#f3e2b8"/></g></svg>`;
+const idea=el=>S.ideas.find(i=>i.id==el.dataset.id);
+function ideaV(x){const R=`data-root="S" data-o="ideas" data-id="${x.id}"`,plot=x.type=='plot';
+return`<div class="idea" style="--ic:${x.color}"><i class="ear l"></i><i class="ear r"></i><div class="ih"><span class="itype">${plot?'Plot idea':'Character idea'}</span><span class="sw"><button class="dot sm cur" title="Change colour" data-act="icp" data-id="${x.id}" style="background:${x.color}"></button>${V.icp==x.id?`<span class="swpop">${IDC.map(c=>`<button class="dot sm" data-act="icol" data-id="${x.id}" data-c="${c}" style="background:${c}${c==x.color?';box-shadow:0 0 0 2px #5a4636':''}"></button>`).join('')}</span>`:''}</span></div>
+<input class="ititle" ${R} data-f="title" placeholder="${plot?'Working title':'Character name'}" value="${esc(x.title)}">
+${plot?`<label class="ist">Rough structure <select data-act="istruct" data-id="${x.id}"><option value="">None</option>${opt(SN,x.st)}</select></label>
+${x.pts.map((p,i)=>`<div class="ipt"><input ${R} data-f="pts.${i}.name" value="${esc(p.name)}"><textarea ${R} data-f="pts.${i}.text" placeholder="What happens here?">${esc(p.text)}</textarea></div>`).join('')}${x.st=='custom'?`<button data-act="iaddpt" data-id="${x.id}">+ Point</button>`:''}
+<h4>Ideas</h4>${x.boxes.map((bx,i)=>`<div class="ibox"><textarea ${R} data-f="boxes.${i}.t" placeholder="A stray idea…">${esc(bx.t)}</textarea><button data-act="delbox" data-id="${x.id}" data-i="${i}" title="Remove box">✕</button></div>`).join('')}<button data-act="addbox" data-id="${x.id}">+ Idea box</button>`
+:`${CF.slice(1).filter(([k])=>k in x.c).map(([k,n,ta])=>`<label>${n}${ta?`<textarea ${R} data-f="c.${k}">${esc(x.c[k])}</textarea>`:`<input ${R} data-f="c.${k}" value="${esc(x.c[k])}">`}</label>`).join('')}
+${CF.slice(1).some(([k])=>!(k in x.c))?`<select data-act="iaddf" data-id="${x.id}"><option value="">Add ▾</option>${opt(CF.slice(1).filter(([k])=>!(k in x.c)).map(([k,n])=>[k,n]))}</select>`:''}`}
+<div class="ifoot"><button data-act="startbook" data-id="${x.id}">Start book</button><button data-act="delidea" data-id="${x.id}">Delete</button></div></div>`}
+const bunniesV=()=>`<header class="top"><button data-act="home">← Library</button><h1>Plot Bunnies</h1></header><section class="bunnies">${WCDEFS}
+<div class="bhead">${RIMG('leaf',96)}<div><h2>Plot Bunnies</h2><p>Little ideas that might grow into books.</p><button data-act="addidea" data-k="plot">+ Plot idea</button> <button data-act="addidea" data-k="char">+ Character idea</button></div><span style="flex:1"></span>${SPRIG}${CARROT}${CARROT}${RIMG('patch',92)}${RIMG('lie',170)}</div>
+<div class="ideas">${(S.ideas||[]).map(ideaV).join('')||`<p class="empty">${RIMG('black',150)}<br>No plot bunnies yet. Add one whenever an idea hops into your head.</p>`}</div></section>`;
+Object.assign(A,{
+addidea(el){(S.ideas=S.ideas||[]).unshift(el.dataset.k=='plot'?{id:uid(),type:'plot',title:'',color:IDC[0],st:'',pts:[],boxes:[{t:''}]}:{id:uid(),type:'char',title:'',color:IDC[2],c:{}});save();render()},
+delidea(el){if(confirm('Delete this plot bunny?')){S.ideas=S.ideas.filter(x=>x.id!=el.dataset.id);save();render()}},
+icol(el){idea(el).color=el.dataset.c;V.icp=null;save();render()},icp(el){V.icp=V.icp==el.dataset.id?null:el.dataset.id;render()},bunnies(){V={page:'bunnies'};render()},
+istruct(el){const x=idea(el);x.pts=(el.value=='custom'?x.pts:(STRUCTS[el.value]||[]).map((n,i)=>({name:n,text:x.pts[i]?.text||''})));x.st=el.value;save();render()},
+iaddpt(el){idea(el).pts.push({name:'New point',text:''});save();render()},
+addbox(el){idea(el).boxes.push({t:''});save();render()},delbox(el){idea(el).boxes.splice(+el.dataset.i,1);save();render()},
+iaddf(el){if(el.value)idea(el).c[el.value]='';save();render()},
+startbook(el){const x=idea(el),t=prompt('Title for your new book',x.type=='plot'?x.title:'');if(t===null)return;const nb=newBook(t.trim()||'Untitled');
+if(x.type=='plot'){if(x.st&&x.pts.length){nb.plan.type=x.st;nb.plan.points=x.pts.map((p,i)=>({id:uid(),name:p.name,color:BG[nb.bg].pal[i%7],text:p.text}))}
+const bx=x.boxes.filter(b=>b.t.trim());if(bx.length){nb.plan.stickies=bx.map((b,i)=>({id:uid(),t:b.t,x:20+(i%4)*190,y:20+Math.floor(i/4)*170,c:['#fff3a8','#ffd6e7','#d3f9d8','#d0ebff'][i%4]}));nb.plan.formats.push('stickies')}}
+else nb.plan.chars=[{id:uid(),name:x.title,...x.c}];
+S.ideas=S.ideas.filter(y=>y.id!=x.id);S.books.push(nb);save();A.open({dataset:{id:nb.id}})},
+nch(el){V.nch=el.value;render()},
+gfix(el){const m=MK;if(!m)return;const pg=m.closest('.page');m.replaceWith(document.createTextNode(el.dataset.r));$('#mkpop').style.display='none';sync(pg)},
+gdict(){const m=MK,b=cur();if(!m)return;const w=m.textContent.trim(),pg=m.closest('.page');if(w&&!b.dict.some(d=>d.toLowerCase()==w.toLowerCase()))b.dict.push(w);
+pg.querySelectorAll('.gerr').forEach(n=>{if(n.textContent.trim().toLowerCase()==w.toLowerCase())n.replaceWith(...n.childNodes)});$('#mkpop').style.display='none';save()},
+gign(){const m=MK;if(!m)return;m.replaceWith(...m.childNodes);$('#mkpop').style.display='none'},
+async gram(){const b=cur(),pg=$('.page[data-f=html]'),out=$('#gram');if(!pg||!out)return;pg.querySelectorAll('.gerr').forEach(n=>n.replaceWith(...n.childNodes));pg.normalize();
+const map=[];let txt='',last=null,n;const w=document.createTreeWalker(pg,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement.closest('.blk-h')?2:1});
+while(n=w.nextNode()){const blk=n.parentElement.closest('p,div,li,h1,h2,h3,blockquote')||pg;if(last&&blk!==last)txt+='\n\n';last=blk;map.push([txt.length,n]);txt+=n.data}
+out.textContent='Checking this chapter…';
+try{const j=await(await fetch('https://api.languagetool.org/v2/check',{method:'POST',body:new URLSearchParams({text:txt.slice(0,20000),language:b.lang})})).json();
+const ign=b.dict.map(w=>w.toLowerCase());let cnt=0;
+for(const m of j.matches.slice().reverse()){const word=txt.substr(m.offset,m.length);if(ign.includes(word.toLowerCase()))continue;
+const e=map.filter(([s])=>s<=m.offset).pop();if(!e)continue;const[s,node]=e;if(m.offset+m.length>s+node.data.length)continue;
+const r=document.createRange();r.setStart(node,m.offset-s);r.setEnd(node,m.offset-s+m.length);const sp=document.createElement('span');sp.className='gerr'+(m.rule&&m.rule.issueType=='misspelling'?' sp':'');
+sp.dataset.msg=m.message;sp.dataset.rep=JSON.stringify(m.replacements.slice(0,4).map(x=>x.value));r.surroundContents(sp);cnt++}
+out.textContent=cnt?`${cnt} suggestion${cnt>1?'s':''} underlined in this chapter. Click an underlined word to fix it, ignore it, or add it to your dictionary.`:'No issues found in this chapter 🎉'}catch(e){out.textContent='Grammar service unreachable.'}}});
 A.undo=()=>{const u=UNDO.pop();$('#undo')?.remove();if(!u)return;const o=JSON.parse(u);S=o.S;V=o.V;UNDO.pending=false;save();render();if(UNDO.length)undoToast()};
-'newbook delbook addch delch pb cmt mk unmark blk up down movesel movech split2 plant struct fmt addpt delpt addchs addst delst addcc delcc addf addref delref resolve editcmt addbeat delbeat cyc bgpick dict newsess'.split(' ').forEach(n=>{const f=A[n];if(f)A[n]=function(...a){snap();return f.apply(this,a)}});
+'addidea delidea icol istruct iaddpt addbox delbox iaddf startbook gfix gdict newbook delbook addch delch pb cmt mk unmark blk up down movesel movech split2 plant struct fmt addpt delpt addchs addst delst addcc delcc addf addref delref resolve editcmt addbeat delbeat cyc bgpick dict newsess'.split(' ').forEach(n=>{const f=A[n];if(f)A[n]=function(...a){snap();return f.apply(this,a)}});
 render();
